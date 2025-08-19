@@ -1,0 +1,120 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?  @unique
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders Order[]
+
+  @@map("customers")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  barcode     String?  @unique
+  qrCode      String   @unique
+  price       Int      // Price in cents
+  costPrice   Int?     // Cost price in cents
+  gstRate     Float    @default(0) // GST percentage
+  stock       Int      @default(0)
+  minStock    Int      @default(0) // Minimum stock threshold
+  category    String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orderItems        OrderItem[]
+  inventoryMovements InventoryMovement[]
+
+  @@map("products")
+}
+
+model Order {
+  id           String      @id @default(cuid())
+  orderNumber  String      @unique
+  customerId   String?
+  customerName String?     // For walk-in customers
+  subtotal     Int         // Amount in cents
+  gstAmount    Int         // GST amount in cents
+  otherTaxes   Int         @default(0) // Other taxes in cents
+  discount     Int         @default(0) // Discount in cents
+  totalAmount  Int         // Total amount in cents
+  status       OrderStatus @default(COMPLETED)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  customer   Customer?   @relation(fields: [customerId], references: [id])
+  orderItems OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String @id @default(cuid())
+  orderId   String
+  productId String
+  quantity  Int
+  price     Int // Price per unit in cents
+  gstRate   Float
+  gstAmount Int // GST amount for this item in cents
+  total     Int // Total for this item in cents
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
+
+model InventoryMovement {
+  id          String       @id @default(cuid())
+  productId   String
+  type        MovementType
+  quantity    Int          // Positive for IN, Negative for OUT
+  reason      String?
+  reference   String?      // Order ID for sales, PO number for purchases
+  createdAt   DateTime     @default(now())
+  createdBy   String?      // User ID who made the movement
+
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("inventory_movements")
+}
+
+model TaxConfig {
+  id      String  @id @default(cuid())
+  name    String  @unique
+  rate    Float   // Tax percentage
+  isActive Boolean @default(true)
+
+  @@map("tax_configs")
+}
+
+enum OrderStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum MovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
