@@ -39,14 +39,11 @@ export async function createProductVariant(input: ProductVariantInput) {
     // Generate QR code if not provided
     const qrCode = validated.qrCode || nanoid(12)
     
-    // Generate a simple SKU if not provided (using size and color)
-    const sku = validated.sku || `${validated.size}-${validated.color}-${nanoid(4)}`
+    // Generate a simple SKU automatically (using size and color)
     
     const variant = await db.productVariant.create({
       data: {
         productId: validated.productId,
-        sku,
-        barcode: validated.barcode,
         qrCode,
         size: validated.size,
         color: validated.color,
@@ -115,21 +112,16 @@ export async function updateProductVariant(id: string, input: ProductVariantInpu
     
     const currentVariant = await db.productVariant.findUnique({
       where: { id },
-      select: { stock: true },
+      select: { stock: true, size: true, color: true },
     })
 
     if (!currentVariant) {
       return { success: false, error: 'Product variant not found' }
     }
 
-    // Generate a simple SKU if not provided (using size and color)
-    const sku = validated.sku || `${validated.size}-${validated.color}-${nanoid(4)}`
-
     const variant = await db.productVariant.update({
       where: { id },
       data: {
-        sku,
-        barcode: validated.barcode,
         qrCode: validated.qrCode,
         size: validated.size,
         color: validated.color,

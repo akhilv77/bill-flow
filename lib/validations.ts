@@ -9,7 +9,6 @@ export const productSchema = z.object({
 
 export const productVariantSchema = z.object({
   productId: z.string().min(1, 'Product is required'),
-  sku: z.string().optional(),
   barcode: z.string().optional(),
   qrCode: z.string().optional(),
   size: z.string().min(1, 'Size is required'),
