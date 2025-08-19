@@ -10,52 +10,56 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Customer {
-  id        String   @id @default(cuid())
-  name      String
-  email     String?  @unique
-  phone     String?
-  address   String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  orders Order[]
-
-  @@map("customers")
-}
-
 model Product {
   id          String   @id @default(cuid())
   name        String
   description String?
-  barcode     String?  @unique
-  qrCode      String   @unique
-  price       Int      // Price in cents
-  costPrice   Int?     // Cost price in cents
-  gstRate     Float    @default(0) // GST percentage
-  stock       Int      @default(0)
-  minStock    Int      @default(0) // Minimum stock threshold
   category    String?
+  brand       String?
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  orderItems        OrderItem[]
-  inventoryMovements InventoryMovement[]
+  variants   ProductVariant[]
+  orderItems OrderItem[]
 
   @@map("products")
+}
+
+model ProductVariant {
+  id        String   @id @default(cuid())
+  productId String
+  barcode   String   @unique @default(cuid())
+  qrCode    String?  @unique
+  size      String // e.g., S, M, L, XL
+  color     String // e.g., Red, Blue, Black
+  price     Int // price in cents
+  costPrice Int?
+  gstRate   Float    @default(0)
+  stock     Int      @default(0)
+  minStock  Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product            Product             @relation(fields: [productId], references: [id])
+  orderItems         OrderItem[]
+  inventoryMovements InventoryMovement[]
+
+  @@unique([productId, size, color]) // Prevent duplicate size+color for same product
+  @@map("product_variants")
 }
 
 model Order {
   id           String      @id @default(cuid())
   orderNumber  String      @unique
   customerId   String?
-  customerName String?     // For walk-in customers
-  subtotal     Int         // Amount in cents
-  gstAmount    Int         // GST amount in cents
-  otherTaxes   Int         @default(0) // Other taxes in cents
-  discount     Int         @default(0) // Discount in cents
-  totalAmount  Int         // Total amount in cents
+  customerName String?
+  subtotal     Int
+  gstAmount    Int
+  otherTaxes   Int         @default(0)
+  discount     Int         @default(0)
+  totalAmount  Int
   status       OrderStatus @default(COMPLETED)
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
@@ -70,37 +74,53 @@ model OrderItem {
   id        String @id @default(cuid())
   orderId   String
   productId String
+  variantId String
   quantity  Int
-  price     Int // Price per unit in cents
+  price     Int
   gstRate   Float
-  gstAmount Int // GST amount for this item in cents
-  total     Int // Total for this item in cents
+  gstAmount Int
+  total     Int
 
-  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product Product @relation(fields: [productId], references: [id])
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product        @relation(fields: [productId], references: [id])
+  variant ProductVariant @relation(fields: [variantId], references: [id])
 
   @@map("order_items")
 }
 
 model InventoryMovement {
-  id          String       @id @default(cuid())
-  productId   String
-  type        MovementType
-  quantity    Int          // Positive for IN, Negative for OUT
-  reason      String?
-  reference   String?      // Order ID for sales, PO number for purchases
-  createdAt   DateTime     @default(now())
-  createdBy   String?      // User ID who made the movement
+  id        String       @id @default(cuid())
+  variantId String
+  type      MovementType
+  quantity  Int
+  reason    String?
+  reference String?
+  createdAt DateTime     @default(now())
+  createdBy String?
 
-  product Product @relation(fields: [productId], references: [id])
+  variant ProductVariant @relation(fields: [variantId], references: [id])
 
   @@map("inventory_movements")
 }
 
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?  @unique
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders Order[]
+
+  @@map("customers")
+}
+
 model TaxConfig {
-  id      String  @id @default(cuid())
-  name    String  @unique
-  rate    Float   // Tax percentage
+  id       String  @id @default(cuid())
+  name     String  @unique
+  rate     Float
   isActive Boolean @default(true)
 
   @@map("tax_configs")

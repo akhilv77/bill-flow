@@ -25,8 +25,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
-import { MoneyInput } from '@/components/ui/money-input'
-import { rupeesToCents, centsToRupees } from '@/lib/money'
 
 interface NewProductDialogProps {
   children: ReactNode
@@ -41,13 +39,8 @@ export function NewProductDialog({ children }: NewProductDialogProps) {
     defaultValues: {
       name: '',
       description: '',
-      barcode: '',
-      price: 0,
-      costPrice: 0,
-      gstRate: 18,
-      stock: 0,
-      minStock: 5,
       category: '',
+      brand: '',
     },
   })
 
@@ -56,9 +49,11 @@ export function NewProductDialog({ children }: NewProductDialogProps) {
     try {
       const result = await createProduct(data)
       if (result.success) {
-        toast.success('Product created successfully')
+        toast.success('Product created successfully! You can now add variants.')
         form.reset()
         setOpen(false)
+        // Optionally redirect to inventory or refresh the page
+        window.location.reload()
       } else {
         toast.error(result.error || 'Failed to create product')
       }
@@ -67,6 +62,11 @@ export function NewProductDialog({ children }: NewProductDialogProps) {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  const handleClose = () => {
+    setOpen(false)
+    form.reset()
   }
 
   return (
@@ -109,6 +109,22 @@ export function NewProductDialog({ children }: NewProductDialogProps) {
               />
             </div>
 
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="brand"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Brand</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g. Apple, Nike" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
             <FormField
               control={form.control}
               name="description"
@@ -127,130 +143,8 @@ export function NewProductDialog({ children }: NewProductDialogProps) {
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="barcode"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Barcode</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Product barcode (optional)" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-3 gap-4">
-              <FormField
-                control={form.control}
-                name="price"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Selling Price *</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        placeholder="0.00"
-                        value={field.value || ''}
-                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="costPrice"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Cost Price</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        placeholder="0.00"
-                        value={field.value || ''}
-                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="gstRate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>GST Rate (%) *</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        max="100"
-                        placeholder="18"
-                        value={field.value || ''}
-                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="stock"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Initial Stock *</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min="0"
-                        placeholder="0"
-                        value={field.value || ''}
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="minStock"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Minimum Stock Level *</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min="0"
-                        placeholder="5"
-                        value={field.value || ''}
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
             <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              <Button type="button" variant="outline" onClick={handleClose}>
                 Cancel
               </Button>
               <Button type="submit" disabled={isLoading}>

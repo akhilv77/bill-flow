@@ -1,11 +1,11 @@
 import { getDashboardStats, getRecentOrders } from '@/app/actions/orders'
-import { getLowStockProducts } from '@/app/actions/products'
+import { getLowStockVariants } from '@/app/actions/products'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatMoney } from '@/lib/money'
-import { 
-  TrendingUp, 
-  Package, 
-  AlertTriangle, 
+import {
+  TrendingUp,
+  Package,
+  AlertTriangle,
   ShoppingCart,
   Users,
   DollarSign
@@ -14,10 +14,10 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 
 export default async function DashboardPage() {
-  const [stats, recentOrders, lowStockProducts] = await Promise.all([
+  const [stats, recentOrders, lowStockVariants] = await Promise.all([
     getDashboardStats(),
     getRecentOrders(),
-    getLowStockProducts(),
+    getLowStockVariants(),
   ])
 
   return (
@@ -65,7 +65,7 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-orange-500">{stats.lowStockCount}</div>
-            <p className="text-xs text-muted-foreground">Products need restocking</p>
+            <p className="text-xs text-muted-foreground">Variants need restocking</p>
           </CardContent>
         </Card>
 
@@ -76,7 +76,7 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.unsoldCount}</div>
-            <p className="text-xs text-muted-foreground">Never sold products</p>
+            <p className="text-xs text-muted-foreground">Never sold variants</p>
           </CardContent>
         </Card>
       </div>
@@ -119,28 +119,28 @@ export default async function DashboardPage() {
         {/* Low Stock Products */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Low Stock Alert</CardTitle>
+            <CardTitle>Low Stock Variants</CardTitle>
             <Button variant="outline" size="sm" asChild>
               <Link href="/inventory">Manage Stock</Link>
             </Button>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {lowStockProducts.length === 0 ? (
-                <p className="text-muted-foreground">All products well stocked</p>
+              {lowStockVariants.length === 0 ? (
+                <p className="text-muted-foreground">All variants well stocked</p>
               ) : (
-                lowStockProducts.slice(0, 5).map((product) => (
-                  <div key={product.id} className="flex items-center justify-between">
+                lowStockVariants.slice(0, 5).map((variant) => (
+                  <div key={variant.id} className="flex items-center justify-between">
                     <div>
-                      <p className="font-medium">{product.name}</p>
+                      <p className="font-medium">{variant.product.name} - {variant.size} {variant.color}</p>
                       <p className="text-sm text-muted-foreground">
-                        Min: {product.minStock} | GST: {product.gstRate}%
+                        SKU: {variant.sku} | Min: {variant.minStock}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="font-medium text-orange-500">{product.stock} left</p>
+                      <p className="font-medium text-orange-500">{variant.stock} left</p>
                       <p className="text-sm text-muted-foreground">
-                        {formatMoney(Math.round(product.price * 100))}
+                        {formatMoney(Math.round(variant.price * 100))}
                       </p>
                     </div>
                   </div>

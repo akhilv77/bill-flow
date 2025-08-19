@@ -174,15 +174,15 @@ export async function getDashboardStats() {
         where: { status: 'COMPLETED' },
         _sum: { totalAmount: true },
       }),
-      db.product.count({
+      db.productVariant.count({
         where: {
           isActive: true,
           stock: {
-            lte: db.product.fields.minStock,
+            lte: db.productVariant.fields.minStock,
           },
         },
       }),
-      db.product.count({
+      db.productVariant.count({
         where: {
           isActive: true,
           orderItems: {
